@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -10,19 +11,100 @@ import (
 	"github.com/vyrx-dev/toofan/internal/theme"
 )
 
-type keyRow struct {
-	indent int
-	keys   []string
+type keyCap struct {
+	label   string
+	keys    []string
+	width   int
+	isMod   bool
 }
 
-var qwertyRows = []keyRow{
-	{indent: 0, keys: []string{"`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="}},
-	{indent: 2, keys: []string{"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"}},
-	{indent: 3, keys: []string{"a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'"}},
-	{indent: 5, keys: []string{"z", "x", "c", "v", "b", "n", "m", ",", ".", "/"}},
+var mechRows = [][]keyCap{
+	{
+		{label: "`", keys: []string{"`", "~"}, width: 5},
+		{label: "1", keys: []string{"1", "!"}, width: 5},
+		{label: "2", keys: []string{"2", "@"}, width: 5},
+		{label: "3", keys: []string{"3", "#"}, width: 5},
+		{label: "4", keys: []string{"4", "$"}, width: 5},
+		{label: "5", keys: []string{"5", "%"}, width: 5},
+		{label: "6", keys: []string{"6", "^"}, width: 5},
+		{label: "7", keys: []string{"7", "&"}, width: 5},
+		{label: "8", keys: []string{"8", "*"}, width: 5},
+		{label: "9", keys: []string{"9", "("}, width: 5},
+		{label: "0", keys: []string{"0", ")"}, width: 5},
+		{label: "-", keys: []string{"-", "_"}, width: 5},
+		{label: "=", keys: []string{"=", "+"}, width: 5},
+		{label: "BKSP", width: 12, isMod: true},
+	},
+	{
+		{label: "TAB", width: 8, isMod: true},
+		{label: "Q", keys: []string{"q"}, width: 5},
+		{label: "W", keys: []string{"w"}, width: 5},
+		{label: "E", keys: []string{"e"}, width: 5},
+		{label: "R", keys: []string{"r"}, width: 5},
+		{label: "T", keys: []string{"t"}, width: 5},
+		{label: "Y", keys: []string{"y"}, width: 5},
+		{label: "U", keys: []string{"u"}, width: 5},
+		{label: "I", keys: []string{"i"}, width: 5},
+		{label: "O", keys: []string{"o"}, width: 5},
+		{label: "P", keys: []string{"p"}, width: 5},
+		{label: "[", keys: []string{"[", "{"}, width: 5},
+		{label: "]", keys: []string{"]", "}"}, width: 5},
+		{label: "\\", keys: []string{"\\", "|"}, width: 9},
+	},
+	{
+		{label: "CAPS", width: 9, isMod: true},
+		{label: "A", keys: []string{"a"}, width: 5},
+		{label: "S", keys: []string{"s"}, width: 5},
+		{label: "D", keys: []string{"d"}, width: 5},
+		{label: "F", keys: []string{"f"}, width: 5},
+		{label: "G", keys: []string{"g"}, width: 5},
+		{label: "H", keys: []string{"h"}, width: 5},
+		{label: "J", keys: []string{"j"}, width: 5},
+		{label: "K", keys: []string{"k"}, width: 5},
+		{label: "L", keys: []string{"l"}, width: 5},
+		{label: ";", keys: []string{";", ":"}, width: 5},
+		{label: "'", keys: []string{"'", "\""}, width: 5},
+		{label: "ENTER", width: 13, isMod: true},
+	},
+	{
+		{label: "SHIFT", width: 11, isMod: true},
+		{label: "Z", keys: []string{"z"}, width: 5},
+		{label: "X", keys: []string{"x"}, width: 5},
+		{label: "C", keys: []string{"c"}, width: 5},
+		{label: "V", keys: []string{"v"}, width: 5},
+		{label: "B", keys: []string{"b"}, width: 5},
+		{label: "N", keys: []string{"n"}, width: 5},
+		{label: "M", keys: []string{"m"}, width: 5},
+		{label: ",", keys: []string{",", "<"}, width: 5},
+		{label: ".", keys: []string{".", ">"}, width: 5},
+		{label: "/", keys: []string{"/", "?"}, width: 5},
+		{label: "SHIFT", width: 16, isMod: true},
+	},
+	{
+		{label: "CTRL", width: 8, isMod: true},
+		{label: "OPT", width: 7, isMod: true},
+		{label: "CMD", width: 8, isMod: true},
+		{label: "SPACE", width: 31, isMod: true},
+		{label: "CMD", width: 8, isMod: true},
+		{label: "OPT", width: 7, isMod: true},
+		{label: "CTRL", width: 8, isMod: true},
+	},
 }
 
-var symbolRow = []string{"{", "}", "(", ")", "<", ">", "!", "_", "+", ":", "\"", "|", "&", "*"}
+var codeSymbolRows = [][]string{
+	{"{", "}", "(", ")", "[", "]", "<", ">"},
+	{"!", "=", "+", "_", ":", ";", "\"", "|"},
+}
+
+type heatTier int
+
+const (
+	tierNone heatTier = iota
+	tierStrong
+	tierOK
+	tierShaky
+	tierWeak
+)
 
 func (m model) viewHeatmap(p theme.Palette, boxWidth int) string {
 	paneStyle := lipgloss.NewStyle().
@@ -31,70 +113,226 @@ func (m model) viewHeatmap(p theme.Palette, boxWidth int) string {
 		Padding(1, 2)
 
 	hi := lipgloss.NewStyle().Foreground(p.Accent)
-	dim := lipgloss.NewStyle().Foreground(p.Foreground)
 
 	stats := m.prof.KeyStats
 	median := keyMedianMS(stats)
 
+	kbContent := renderMechKeyboard(stats, median, p, boxWidth-4)
+	if boxWidth-4 > 77 {
+		kbContent = lipgloss.NewStyle().Width(boxWidth - 4).Align(lipgloss.Center).Render(kbContent)
+	}
 	kbBox := paneStyle.Width(boxWidth).Render(
 		lipgloss.JoinVertical(lipgloss.Left,
 			hi.Render("keyboard heatmap"),
 			"",
-			renderKeyboard(stats, median, p),
-			"",
-			dim.Render("symbols"),
-			renderKeyLine(symbolRow, 0, stats, median, p),
+			kbContent,
 			"",
 			renderHeatLegend(p),
 		),
 	)
 
-	weakBox := paneStyle.Width(boxWidth).Render(renderWeakSummary(stats, p))
-
-	return lipgloss.JoinVertical(lipgloss.Left, kbBox, weakBox)
+	bottomRow := renderHeatmapBottom(stats, median, p, boxWidth)
+	return lipgloss.JoinVertical(lipgloss.Left, kbBox, bottomRow)
 }
 
-func renderKeyboard(stats map[string]game.KeyStat, median float64, p theme.Palette) string {
-	lines := make([]string, 0, len(qwertyRows))
-	for _, row := range qwertyRows {
-		lines = append(lines, renderKeyLine(row.keys, row.indent, stats, median, p))
+func renderMechKeyboard(stats map[string]game.KeyStat, median float64, p theme.Palette, innerWidth int) string {
+	if innerWidth < 77 {
+		return renderCompactKeyboard(stats, median, p)
+	}
+	rows := make([]string, 0, len(mechRows))
+	for _, row := range mechRows {
+		rows = append(rows, renderCapRow(row, stats, median, p))
+	}
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+func renderCapRow(caps []keyCap, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
+	rendered := make([]string, 0, len(caps))
+	for _, kc := range caps {
+		tier := tierNone
+		if !kc.isMod {
+			tier = classifyTier(combineKeyStats(stats, kc.keys), median)
+		}
+		rendered = append(rendered, renderKeyCap(kc.label, kc.width, tier, kc.isMod, p))
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, rendered...)
+}
+
+func renderKeyCap(label string, width int, tier heatTier, isMod bool, p theme.Palette) string {
+	inner := width - 2
+	if inner < 1 {
+		inner = 1
+	}
+
+	fg, bg, borderCol, bold := tierColors(tier, isMod, p)
+
+	topLine := "╭" + strings.Repeat("─", inner) + "╮"
+	botLine := "╰" + strings.Repeat("─", inner) + "╯"
+
+	padTotal := inner - len(label)
+	if padTotal < 0 {
+		padTotal = 0
+	}
+	padL := padTotal / 2
+	padR := padTotal - padL
+	midText := strings.Repeat(" ", padL) + label + strings.Repeat(" ", padR)
+
+	bStyle := lipgloss.NewStyle().Foreground(borderCol)
+	mStyle := lipgloss.NewStyle().Foreground(fg)
+	if bold {
+		mStyle = mStyle.Bold(true)
+	}
+	if bg != "" {
+		mStyle = mStyle.Background(bg)
+	}
+
+	midLine := bStyle.Render("│") + mStyle.Render(midText) + bStyle.Render("│")
+	return bStyle.Render(topLine) + "\n" + midLine + "\n" + bStyle.Render(botLine)
+}
+
+func renderCompactKeyboard(stats map[string]game.KeyStat, median float64, p theme.Palette) string {
+	var lines []string
+	for _, row := range mechRows[:4] {
+		var parts []string
+		for _, kc := range row {
+			if kc.isMod {
+				continue
+			}
+			tier := classifyTier(combineKeyStats(stats, kc.keys), median)
+			fg, bg, _, bold := tierColors(tier, false, p)
+			st := lipgloss.NewStyle().Foreground(fg)
+			if bg != "" {
+				st = st.Background(bg)
+			}
+			if bold {
+				st = st.Bold(true)
+			}
+			parts = append(parts, st.Render(" "+kc.label+" "))
+		}
+		lines = append(lines, strings.Join(parts, " "))
 	}
 	return strings.Join(lines, "\n")
 }
 
-func renderKeyLine(keys []string, indent int, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
-	var b strings.Builder
-	if indent > 0 {
-		b.WriteString(strings.Repeat(" ", indent))
+func renderHeatmapBottom(stats map[string]game.KeyStat, median float64, p theme.Palette, boxWidth int) string {
+	paneStyle := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(p.Foreground).
+		Padding(1, 2)
+
+	leftW := (boxWidth - 2) / 2
+	rightW := boxWidth - 2 - leftW
+	if rightW < 44 && boxWidth >= 86 {
+		rightW = 44
+		leftW = boxWidth - 2 - rightW
 	}
-	for i, k := range keys {
-		if i > 0 {
-			b.WriteByte(' ')
-		}
-		label := strings.ToUpper(k)
-		st := keyHeatStyle(stats[k], median, p)
-		b.WriteString(st.Render("[" + label + "]"))
-	}
-	return b.String()
+
+	leftContent := renderWeakSummary(stats, p)
+	rightContent := renderSymbolPanel(stats, median, p, rightW-4)
+
+	leftBox := paneStyle.Width(leftW).Render(leftContent)
+	rightBox := paneStyle.Width(rightW).Render(rightContent)
+
+	maxH := max(lipgloss.Height(leftBox), lipgloss.Height(rightBox))
+	leftBox = paneStyle.Width(leftW).Height(maxH - 2).Render(leftContent)
+	rightBox = paneStyle.Width(rightW).Height(maxH - 2).Render(rightContent)
+
+	return lipgloss.JoinHorizontal(lipgloss.Top, leftBox, rightBox)
 }
 
-func keyHeatStyle(ks game.KeyStat, median float64, p theme.Palette) lipgloss.Style {
+func renderSymbolPanel(stats map[string]game.KeyStat, median float64, p theme.Palette, innerWidth int) string {
+	hi := lipgloss.NewStyle().Foreground(p.Accent)
+	capW := 5
+	if innerWidth < 40 {
+		capW = 4
+	}
+	rows := []string{hi.Render("code symbols"), ""}
+	for _, symRow := range codeSymbolRows {
+		caps := make([]string, 0, len(symRow))
+		for _, sym := range symRow {
+			tier := classifyTier(stats[sym], median)
+			caps = append(caps, renderKeyCap(sym, capW, tier, false, p))
+		}
+		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, caps...))
+	}
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+func combineKeyStats(stats map[string]game.KeyStat, keys []string) game.KeyStat {
+	var total game.KeyStat
+	for _, k := range keys {
+		s := stats[k]
+		total.Hits += s.Hits
+		total.Misses += s.Misses
+		total.TotalMS += s.TotalMS
+	}
+	return total
+}
+
+func classifyTier(ks game.KeyStat, median float64) heatTier {
 	if ks.Hits == 0 {
-		return lipgloss.NewStyle().Foreground(p.Foreground)
+		return tierNone
 	}
 	errRate := ks.ErrorRate()
 	slow := median > 0 && ks.AvgMS() > median*1.35
 
 	switch {
 	case errRate >= 0.12 || (errRate >= 0.06 && slow):
-		return lipgloss.NewStyle().Foreground(p.Error).Bold(true)
+		return tierWeak
 	case errRate >= 0.05 || slow:
-		return lipgloss.NewStyle().Foreground(p.Accent).Bold(true)
+		return tierShaky
 	case errRate >= 0.02:
-		return lipgloss.NewStyle().Foreground(p.Typed)
+		return tierOK
 	default:
-		return lipgloss.NewStyle().Foreground(p.Success)
+		return tierStrong
 	}
+}
+
+func tierColors(tier heatTier, isMod bool, p theme.Palette) (fg, bg, border lipgloss.Color, bold bool) {
+	if isMod || tier == tierNone {
+		dimBorder := blendOr(p.Foreground, p.Background, 0.55, p.Foreground)
+		return p.Foreground, "", dimBorder, false
+	}
+
+	switch tier {
+	case tierWeak:
+		fill := blendOr(p.Error, p.Background, 0.38, "")
+		return p.Error, fill, p.Error, true
+	case tierShaky:
+		fill := blendOr(p.Accent, p.Background, 0.25, "")
+		return p.Accent, fill, p.Accent, true
+	case tierOK:
+		fill := blendOr(p.Typed, p.Background, 0.12, "")
+		return p.Typed, fill, blendOr(p.Typed, p.Background, 0.65, p.Typed), false
+	default:
+		fill := blendOr(p.Success, p.Background, 0.20, "")
+		return p.Success, fill, p.Success, true
+	}
+}
+
+func blendOr(fg, bg lipgloss.Color, alpha float64, fallback lipgloss.Color) lipgloss.Color {
+	r1, g1, b1, ok1 := parseHexRGB(string(fg))
+	r2, g2, b2, ok2 := parseHexRGB(string(bg))
+	if !ok1 || !ok2 {
+		return fallback
+	}
+	r := uint8(float64(r1)*alpha + float64(r2)*(1-alpha))
+	g := uint8(float64(g1)*alpha + float64(g2)*(1-alpha))
+	b := uint8(float64(b1)*alpha + float64(b2)*(1-alpha))
+	return lipgloss.Color(fmt.Sprintf("#%02x%02x%02x", r, g, b))
+}
+
+func parseHexRGB(s string) (uint8, uint8, uint8, bool) {
+	if len(s) != 7 || s[0] != '#' {
+		return 0, 0, 0, false
+	}
+	r, err1 := strconv.ParseUint(s[1:3], 16, 8)
+	g, err2 := strconv.ParseUint(s[3:5], 16, 8)
+	b, err3 := strconv.ParseUint(s[5:7], 16, 8)
+	if err1 != nil || err2 != nil || err3 != nil {
+		return 0, 0, 0, false
+	}
+	return uint8(r), uint8(g), uint8(b), true
 }
 
 func renderHeatLegend(p theme.Palette) string {
@@ -117,12 +355,12 @@ func renderWeakSummary(stats map[string]game.KeyStat, p theme.Palette) string {
 	val := lipgloss.NewStyle().Foreground(p.Typed).Bold(true)
 	errStyle := lipgloss.NewStyle().Foreground(p.Error).Bold(true)
 
-	weak := game.RankWeakKeys(stats, 6)
+	weak := game.RankWeakKeys(stats, 5)
 	if len(weak) == 0 {
 		return lipgloss.JoinVertical(lipgloss.Left,
 			hi.Render("weakest keys"),
 			"",
-			dim.Render("complete a test to track per-key accuracy and speed"),
+			dim.Render("complete a test to track key stats"),
 		)
 	}
 
@@ -130,13 +368,11 @@ func renderWeakSummary(stats map[string]game.KeyStat, p theme.Palette) string {
 		hi.Render("weakest keys"),
 		"",
 		lipgloss.JoinHorizontal(lipgloss.Left,
-			col(8, hi.Render("key")),
-			col(12, hi.Render("error %")),
-			col(12, hi.Render("avg ms")),
-			col(10, hi.Render("misses")),
-			col(10, hi.Render("hits")),
+			col(6, hi.Render("key")),
+			col(9, hi.Render("err %")),
+			col(9, hi.Render("avg")),
+			col(8, hi.Render("miss")),
 		),
-		"",
 	}
 
 	for _, w := range weak {
@@ -155,11 +391,10 @@ func renderWeakSummary(stats map[string]game.KeyStat, p theme.Palette) string {
 		}
 
 		row := lipgloss.JoinHorizontal(lipgloss.Left,
-			col(8, keyStr),
-			col(12, errCell),
-			col(12, dim.Render(msStr)),
-			col(10, dim.Render(fmt.Sprintf("%d", w.Misses))),
-			col(10, dim.Render(fmt.Sprintf("%d", w.Hits))),
+			col(6, keyStr),
+			col(9, errCell),
+			col(9, dim.Render(msStr)),
+			col(8, dim.Render(fmt.Sprintf("%d/%d", w.Misses, w.Hits))),
 		)
 		rows = append(rows, row)
 	}

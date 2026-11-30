@@ -21,7 +21,7 @@ func TestViewHeatmapRenders(t *testing.T) {
 	}
 
 	out := m.viewHeatmap(theme.TokyoNight, 84)
-	for _, want := range []string{"keyboard heatmap", "weakest keys", "symbols", "[Q]", "[{]"} {
+	for _, want := range []string{"keyboard heatmap", "weakest keys", "code symbols", "TAB", "CAPS", "SHIFT", "ENTER", "SPACE"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("expected heatmap view to contain %q", want)
 		}
