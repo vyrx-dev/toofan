@@ -12,13 +12,14 @@ import (
 )
 
 type keyCap struct {
-	label   string
-	keys    []string
-	width   int
-	isMod   bool
+	label string
+	keys  []string
+	width int
+	isMod bool
 }
 
-var mechRows = [][]keyCap{
+// True 15.0u ANSI 60% proportions at 1u = 5-char cap + 1-char gap (pitch 6, total 89 chars).
+var ansi60Full = [][]keyCap{
 	{
 		{label: "`", keys: []string{"`", "~"}, width: 5},
 		{label: "1", keys: []string{"1", "!"}, width: 5},
@@ -33,7 +34,7 @@ var mechRows = [][]keyCap{
 		{label: "0", keys: []string{"0", ")"}, width: 5},
 		{label: "-", keys: []string{"-", "_"}, width: 5},
 		{label: "=", keys: []string{"=", "+"}, width: 5},
-		{label: "BKSP", width: 12, isMod: true},
+		{label: "BKSP", width: 11, isMod: true},
 	},
 	{
 		{label: "TAB", width: 8, isMod: true},
@@ -49,10 +50,10 @@ var mechRows = [][]keyCap{
 		{label: "P", keys: []string{"p"}, width: 5},
 		{label: "[", keys: []string{"[", "{"}, width: 5},
 		{label: "]", keys: []string{"]", "}"}, width: 5},
-		{label: "\\", keys: []string{"\\", "|"}, width: 9},
+		{label: "\\", keys: []string{"\\", "|"}, width: 8},
 	},
 	{
-		{label: "CAPS", width: 9, isMod: true},
+		{label: "CAPS", width: 10, isMod: true},
 		{label: "A", keys: []string{"a"}, width: 5},
 		{label: "S", keys: []string{"s"}, width: 5},
 		{label: "D", keys: []string{"d"}, width: 5},
@@ -64,10 +65,10 @@ var mechRows = [][]keyCap{
 		{label: "L", keys: []string{"l"}, width: 5},
 		{label: ";", keys: []string{";", ":"}, width: 5},
 		{label: "'", keys: []string{"'", "\""}, width: 5},
-		{label: "ENTER", width: 13, isMod: true},
+		{label: "ENTER", width: 12, isMod: true},
 	},
 	{
-		{label: "SHIFT", width: 11, isMod: true},
+		{label: "SHIFT", width: 13, isMod: true},
 		{label: "Z", keys: []string{"z"}, width: 5},
 		{label: "X", keys: []string{"x"}, width: 5},
 		{label: "C", keys: []string{"c"}, width: 5},
@@ -78,22 +79,98 @@ var mechRows = [][]keyCap{
 		{label: ",", keys: []string{",", "<"}, width: 5},
 		{label: ".", keys: []string{".", ">"}, width: 5},
 		{label: "/", keys: []string{"/", "?"}, width: 5},
-		{label: "SHIFT", width: 16, isMod: true},
+		{label: "SHIFT", width: 15, isMod: true},
 	},
 	{
-		{label: "CTRL", width: 8, isMod: true},
-		{label: "OPT", width: 7, isMod: true},
-		{label: "CMD", width: 8, isMod: true},
-		{label: "SPACE", width: 31, isMod: true},
-		{label: "CMD", width: 8, isMod: true},
-		{label: "OPT", width: 7, isMod: true},
-		{label: "CTRL", width: 8, isMod: true},
+		{label: "CTRL", width: 7, isMod: true},
+		{label: "OPT", width: 6, isMod: true},
+		{label: "CMD", width: 7, isMod: true},
+		{label: "SPACE", width: 37, isMod: true},
+		{label: "CMD", width: 7, isMod: true},
+		{label: "OPT", width: 6, isMod: true},
+		{label: "FN", width: 6, isMod: true},
+		{label: "CTRL", width: 6, isMod: true},
+	},
+}
+
+// Medium 15.0u ANSI 60% layout for narrower terminals (1u = 4-char cap + 1-char gap, total 74 chars).
+var ansi60Medium = [][]keyCap{
+	{
+		{label: "`", keys: []string{"`", "~"}, width: 4},
+		{label: "1", keys: []string{"1", "!"}, width: 4},
+		{label: "2", keys: []string{"2", "@"}, width: 4},
+		{label: "3", keys: []string{"3", "#"}, width: 4},
+		{label: "4", keys: []string{"4", "$"}, width: 4},
+		{label: "5", keys: []string{"5", "%"}, width: 4},
+		{label: "6", keys: []string{"6", "^"}, width: 4},
+		{label: "7", keys: []string{"7", "&"}, width: 4},
+		{label: "8", keys: []string{"8", "*"}, width: 4},
+		{label: "9", keys: []string{"9", "("}, width: 4},
+		{label: "0", keys: []string{"0", ")"}, width: 4},
+		{label: "-", keys: []string{"-", "_"}, width: 4},
+		{label: "=", keys: []string{"=", "+"}, width: 4},
+		{label: "BKSP", width: 9, isMod: true},
+	},
+	{
+		{label: "TAB", width: 6, isMod: true},
+		{label: "Q", keys: []string{"q"}, width: 4},
+		{label: "W", keys: []string{"w"}, width: 4},
+		{label: "E", keys: []string{"e"}, width: 4},
+		{label: "R", keys: []string{"r"}, width: 4},
+		{label: "T", keys: []string{"t"}, width: 4},
+		{label: "Y", keys: []string{"y"}, width: 4},
+		{label: "U", keys: []string{"u"}, width: 4},
+		{label: "I", keys: []string{"i"}, width: 4},
+		{label: "O", keys: []string{"o"}, width: 4},
+		{label: "P", keys: []string{"p"}, width: 4},
+		{label: "[", keys: []string{"[", "{"}, width: 4},
+		{label: "]", keys: []string{"]", "}"}, width: 4},
+		{label: "\\", keys: []string{"\\", "|"}, width: 7},
+	},
+	{
+		{label: "CAPS", width: 8, isMod: true},
+		{label: "A", keys: []string{"a"}, width: 4},
+		{label: "S", keys: []string{"s"}, width: 4},
+		{label: "D", keys: []string{"d"}, width: 4},
+		{label: "F", keys: []string{"f"}, width: 4},
+		{label: "G", keys: []string{"g"}, width: 4},
+		{label: "H", keys: []string{"h"}, width: 4},
+		{label: "J", keys: []string{"j"}, width: 4},
+		{label: "K", keys: []string{"k"}, width: 4},
+		{label: "L", keys: []string{"l"}, width: 4},
+		{label: ";", keys: []string{";", ":"}, width: 4},
+		{label: "'", keys: []string{"'", "\""}, width: 4},
+		{label: "ENTER", width: 10, isMod: true},
+	},
+	{
+		{label: "SHIFT", width: 10, isMod: true},
+		{label: "Z", keys: []string{"z"}, width: 4},
+		{label: "X", keys: []string{"x"}, width: 4},
+		{label: "C", keys: []string{"c"}, width: 4},
+		{label: "V", keys: []string{"v"}, width: 4},
+		{label: "B", keys: []string{"b"}, width: 4},
+		{label: "N", keys: []string{"n"}, width: 4},
+		{label: "M", keys: []string{"m"}, width: 4},
+		{label: ",", keys: []string{",", "<"}, width: 4},
+		{label: ".", keys: []string{".", ">"}, width: 4},
+		{label: "/", keys: []string{"/", "?"}, width: 4},
+		{label: "SHIFT", width: 13, isMod: true},
+	},
+	{
+		{label: "CTRL", width: 6, isMod: true},
+		{label: "OPT", width: 5, isMod: true},
+		{label: "CMD", width: 6, isMod: true},
+		{label: "SPACE", width: 30, isMod: true},
+		{label: "CMD", width: 6, isMod: true},
+		{label: "OPT", width: 5, isMod: true},
+		{label: "FN", width: 5, isMod: true},
+		{label: "CTRL", width: 4, isMod: true},
 	},
 }
 
 var codeSymbolRows = [][]string{
-	{"{", "}", "(", ")", "[", "]", "<", ">"},
-	{"!", "=", "+", "_", ":", ";", "\"", "|"},
+	{"{", "}", "(", ")", "[", "]", ":"},
+	{"<", ">", "!", "=", "+", "_", "\""},
 }
 
 type heatTier int
@@ -106,7 +183,12 @@ const (
 	tierWeak
 )
 
-func (m model) viewHeatmap(p theme.Palette, boxWidth int) string {
+func (m model) viewHeatmap(p theme.Palette, baseWidth int) string {
+	boxWidth := baseWidth
+	if m.width >= 99 && boxWidth < 93 {
+		boxWidth = 93
+	}
+
 	paneStyle := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(p.Foreground).
@@ -117,10 +199,8 @@ func (m model) viewHeatmap(p theme.Palette, boxWidth int) string {
 	stats := m.prof.KeyStats
 	median := keyMedianMS(stats)
 
-	kbContent := renderMechKeyboard(stats, median, p, boxWidth-4)
-	if boxWidth-4 > 77 {
-		kbContent = lipgloss.NewStyle().Width(boxWidth - 4).Align(lipgloss.Center).Render(kbContent)
-	}
+	innerW := boxWidth - 4
+	kbContent := renderMechKeyboard(stats, median, p, innerW)
 	kbBox := paneStyle.Width(boxWidth).Render(
 		lipgloss.JoinVertical(lipgloss.Left,
 			hi.Render("keyboard heatmap"),
@@ -136,63 +216,63 @@ func (m model) viewHeatmap(p theme.Palette, boxWidth int) string {
 }
 
 func renderMechKeyboard(stats map[string]game.KeyStat, median float64, p theme.Palette, innerWidth int) string {
-	if innerWidth < 77 {
+	var layout [][]keyCap
+	switch {
+	case innerWidth >= 89:
+		layout = ansi60Full
+	case innerWidth >= 74:
+		layout = ansi60Medium
+	default:
 		return renderCompactKeyboard(stats, median, p)
 	}
-	rows := make([]string, 0, len(mechRows))
-	for _, row := range mechRows {
-		rows = append(rows, renderCapRow(row, stats, median, p))
+
+	rows := make([]string, 0, len(layout))
+	for _, row := range layout {
+		rows = append(rows, renderSculptedRow(row, stats, median, p))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-func renderCapRow(caps []keyCap, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
-	rendered := make([]string, 0, len(caps))
+func renderSculptedRow(caps []keyCap, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
+	var topParts, botParts []string
 	for _, kc := range caps {
 		tier := tierNone
 		if !kc.isMod {
 			tier = classifyTier(combineKeyStats(stats, kc.keys), median)
 		}
-		rendered = append(rendered, renderKeyCap(kc.label, kc.width, tier, kc.isMod, p))
+		top, bot := renderSculptedCap(kc.label, kc.width, tier, kc.isMod, p)
+		topParts = append(topParts, top)
+		botParts = append(botParts, bot)
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Top, rendered...)
+	return strings.Join(topParts, " ") + "\n" + strings.Join(botParts, " ")
 }
 
-func renderKeyCap(label string, width int, tier heatTier, isMod bool, p theme.Palette) string {
-	inner := width - 2
-	if inner < 1 {
-		inner = 1
-	}
+func renderSculptedCap(label string, width int, tier heatTier, isMod bool, p theme.Palette) (string, string) {
+	fg, bg, bevel, bold := tierColors(tier, isMod, p)
 
-	fg, bg, borderCol, bold := tierColors(tier, isMod, p)
-
-	topLine := "╭" + strings.Repeat("─", inner) + "╮"
-	botLine := "╰" + strings.Repeat("─", inner) + "╯"
-
-	padTotal := inner - len(label)
+	padTotal := width - len(label)
 	if padTotal < 0 {
 		padTotal = 0
 	}
 	padL := padTotal / 2
 	padR := padTotal - padL
-	midText := strings.Repeat(" ", padL) + label + strings.Repeat(" ", padR)
+	face := strings.Repeat(" ", padL) + label + strings.Repeat(" ", padR)
 
-	bStyle := lipgloss.NewStyle().Foreground(borderCol)
-	mStyle := lipgloss.NewStyle().Foreground(fg)
-	if bold {
-		mStyle = mStyle.Bold(true)
-	}
+	faceStyle := lipgloss.NewStyle().Foreground(fg)
 	if bg != "" {
-		mStyle = mStyle.Background(bg)
+		faceStyle = faceStyle.Background(bg)
+	}
+	if bold {
+		faceStyle = faceStyle.Bold(true)
 	}
 
-	midLine := bStyle.Render("│") + mStyle.Render(midText) + bStyle.Render("│")
-	return bStyle.Render(topLine) + "\n" + midLine + "\n" + bStyle.Render(botLine)
+	bevelStyle := lipgloss.NewStyle().Foreground(bevel)
+	return faceStyle.Render(face), bevelStyle.Render(strings.Repeat("▀", width))
 }
 
 func renderCompactKeyboard(stats map[string]game.KeyStat, median float64, p theme.Palette) string {
 	var lines []string
-	for _, row := range mechRows[:4] {
+	for _, row := range ansi60Full[:4] {
 		var parts []string
 		for _, kc := range row {
 			if kc.isMod {
@@ -222,8 +302,8 @@ func renderHeatmapBottom(stats map[string]game.KeyStat, median float64, p theme.
 
 	leftW := (boxWidth - 2) / 2
 	rightW := boxWidth - 2 - leftW
-	if rightW < 44 && boxWidth >= 86 {
-		rightW = 44
+	if rightW < 45 && boxWidth >= 90 {
+		rightW = 45
 		leftW = boxWidth - 2 - rightW
 	}
 
@@ -243,17 +323,19 @@ func renderHeatmapBottom(stats map[string]game.KeyStat, median float64, p theme.
 func renderSymbolPanel(stats map[string]game.KeyStat, median float64, p theme.Palette, innerWidth int) string {
 	hi := lipgloss.NewStyle().Foreground(p.Accent)
 	capW := 5
-	if innerWidth < 40 {
+	if innerWidth < 41 {
 		capW = 4
 	}
 	rows := []string{hi.Render("code symbols"), ""}
 	for _, symRow := range codeSymbolRows {
-		caps := make([]string, 0, len(symRow))
+		var topParts, botParts []string
 		for _, sym := range symRow {
 			tier := classifyTier(stats[sym], median)
-			caps = append(caps, renderKeyCap(sym, capW, tier, false, p))
+			top, bot := renderSculptedCap(sym, capW, tier, false, p)
+			topParts = append(topParts, top)
+			botParts = append(botParts, bot)
 		}
-		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, caps...))
+		rows = append(rows, strings.Join(topParts, " ")+"\n"+strings.Join(botParts, " "))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
@@ -288,25 +370,33 @@ func classifyTier(ks game.KeyStat, median float64) heatTier {
 	}
 }
 
-func tierColors(tier heatTier, isMod bool, p theme.Palette) (fg, bg, border lipgloss.Color, bold bool) {
-	if isMod || tier == tierNone {
-		dimBorder := blendOr(p.Foreground, p.Background, 0.55, p.Foreground)
-		return p.Foreground, "", dimBorder, false
+func tierColors(tier heatTier, isMod bool, p theme.Palette) (fg, bg, bevel lipgloss.Color, bold bool) {
+	if isMod {
+		capBg := blendOr(p.Foreground, p.Background, 0.16, "")
+		capBevel := blendOr(p.Foreground, p.Background, 0.09, p.Foreground)
+		return p.Foreground, capBg, capBevel, false
+	}
+	if tier == tierNone {
+		capBg := blendOr(p.Foreground, p.Background, 0.22, "")
+		capBevel := blendOr(p.Foreground, p.Background, 0.12, p.Foreground)
+		return p.Foreground, capBg, capBevel, false
 	}
 
 	switch tier {
 	case tierWeak:
-		fill := blendOr(p.Error, p.Background, 0.38, "")
-		return p.Error, fill, p.Error, true
+		bevelCol := blendOr(p.Error, p.Background, 0.55, p.Error)
+		return p.Background, p.Error, bevelCol, true
 	case tierShaky:
-		fill := blendOr(p.Accent, p.Background, 0.25, "")
-		return p.Accent, fill, p.Accent, true
+		bevelCol := blendOr(p.Accent, p.Background, 0.52, p.Accent)
+		return p.Background, p.Accent, bevelCol, true
 	case tierOK:
-		fill := blendOr(p.Typed, p.Background, 0.12, "")
-		return p.Typed, fill, blendOr(p.Typed, p.Background, 0.65, p.Typed), false
+		capBg := blendOr(p.Typed, p.Background, 0.24, "")
+		bevelCol := blendOr(p.Typed, p.Background, 0.13, p.Typed)
+		return p.Typed, capBg, bevelCol, false
 	default:
-		fill := blendOr(p.Success, p.Background, 0.20, "")
-		return p.Success, fill, p.Success, true
+		capBg := blendOr(p.Success, p.Background, 0.34, "")
+		bevelCol := blendOr(p.Success, p.Background, 0.19, p.Success)
+		return p.Success, capBg, bevelCol, true
 	}
 }
 
@@ -368,10 +458,10 @@ func renderWeakSummary(stats map[string]game.KeyStat, p theme.Palette) string {
 		hi.Render("weakest keys"),
 		"",
 		lipgloss.JoinHorizontal(lipgloss.Left,
-			col(6, hi.Render("key")),
-			col(9, hi.Render("err %")),
-			col(9, hi.Render("avg")),
-			col(8, hi.Render("miss")),
+			col(7, hi.Render("key")),
+			col(10, hi.Render("err %")),
+			col(10, hi.Render("avg")),
+			col(9, hi.Render("miss")),
 		),
 	}
 
@@ -391,10 +481,10 @@ func renderWeakSummary(stats map[string]game.KeyStat, p theme.Palette) string {
 		}
 
 		row := lipgloss.JoinHorizontal(lipgloss.Left,
-			col(6, keyStr),
-			col(9, errCell),
-			col(9, dim.Render(msStr)),
-			col(8, dim.Render(fmt.Sprintf("%d/%d", w.Misses, w.Hits))),
+			col(7, keyStr),
+			col(10, errCell),
+			col(10, dim.Render(msStr)),
+			col(9, dim.Render(fmt.Sprintf("%d/%d", w.Misses, w.Hits))),
 		)
 		rows = append(rows, row)
 	}
