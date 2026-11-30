@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -231,9 +232,38 @@ func renderMechKeyboard(stats map[string]game.KeyStat, median float64, p theme.P
 		if i > 0 {
 			rows = append(rows, "")
 		}
+		if i == len(layout)-1 {
+			row = bottomRowForOS(row, runtime.GOOS)
+		}
 		rows = append(rows, renderKeyRow(row, stats, median, p))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+func bottomRowForOS(base []keyCap, goos string) []keyCap {
+	mod1, mod2 := osModLabels(goos)
+	out := make([]keyCap, len(base))
+	copy(out, base)
+	for i := range out {
+		switch out[i].label {
+		case "OPT":
+			out[i].label = mod1
+		case "CMD":
+			out[i].label = mod2
+		}
+	}
+	return out
+}
+
+func osModLabels(goos string) (string, string) {
+	switch goos {
+	case "darwin":
+		return "OPT", "CMD"
+	case "windows":
+		return "WIN", "ALT"
+	default:
+		return "META", "ALT"
+	}
 }
 
 func renderKeyRow(caps []keyCap, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
