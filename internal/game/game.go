@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math/rand"
 	"strings"
 	"time"
 
@@ -31,27 +32,32 @@ type Game struct {
 	CodeMode   bool // true = snippet-based typing, false = standard words
 	difficulty string
 
-	elapsed   time.Duration
-	lastTyped time.Time
-	LastTick  time.Time
-	raceTrack []RacePoint
+	elapsed    time.Duration
+	lastTyped  time.Time
+	LastTick   time.Time
+	raceTrack  []RacePoint
+	keyStats   map[string]KeyStat
+	drillLabel string
 }
 
 // Accessors for fields that TUI needs to read
-func (g *Game) Text() string           { return g.text }
-func (g *Game) Input() string          { return g.input }
-func (g *Game) Errors() map[int]bool   { return g.errors }
-func (g *Game) Started() bool          { return g.started }
-func (g *Game) Duration() int          { return g.duration }
-func (g *Game) Elapsed() time.Duration { return g.elapsed }
-func (g *Game) SetText(s string)       { g.text = normalizeTabs(s) }
-func (g *Game) RaceTrack() []RacePoint { return g.raceTrack }
+func (g *Game) Text() string                { return g.text }
+func (g *Game) Input() string               { return g.input }
+func (g *Game) Errors() map[int]bool        { return g.errors }
+func (g *Game) Started() bool               { return g.started }
+func (g *Game) Duration() int               { return g.duration }
+func (g *Game) Elapsed() time.Duration      { return g.elapsed }
+func (g *Game) SetText(s string)            { g.text = normalizeTabs(s) }
+func (g *Game) RaceTrack() []RacePoint      { return g.raceTrack }
+func (g *Game) KeyStats() map[string]KeyStat { return g.keyStats }
+func (g *Game) DrillLabel() string          { return g.drillLabel }
 
 func New(duration int, mode string, language string, difficulty string) *Game {
 	g := &Game{
 		duration:   duration, // 0 means infinite mode (tied to length of snippet)
 		errors:     make(map[int]bool),
 		mistakeAt:  make(map[int]bool),
+		keyStats:   make(map[string]KeyStat),
 		difficulty: difficulty,
 	}
 
@@ -61,6 +67,74 @@ func New(duration int, mode string, language string, difficulty string) *Game {
 		g.text = normalizeTabs(g.Snippet.Content)
 	} else {
 		words := lang.RandomWords(language, difficulty, 200)
+		g.text = strings.Join(words, " ")
+	}
+
+	return g
+}
+
+func NewWordDrill(duration int, words []string) *Game {
+	g := &Game{
+		duration:   duration,
+		errors:     make(map[int]bool),
+		mistakeAt:  make(map[int]bool),
+		keyStats:   make(map[string]KeyStat),
+		drillLabel: "missed words",
+	}
+
+	if len(words) == 0 {
+		g.text = strings.Join(lang.RandomWords("english", "easy", 120), " ")
+		return g
+	}
+
+	out := make([]string, 0, 120)
+	prev := ""
+	for len(out) < 120 {
+		batch := append([]string(nil), words...)
+		rand.Shuffle(len(batch), func(i, j int) {
+			batch[i], batch[j] = batch[j], batch[i]
+		})
+		for _, w := range batch {
+			if len(out) >= 120 {
+				break
+			}
+			if len(batch) > 1 && w == prev {
+				continue
+			}
+			out = append(out, w)
+			prev = w
+		}
+	}
+
+	g.text = strings.Join(out, " ")
+	return g
+}
+
+func NewWeakDrill(duration int, mode string, language string, difficulty string, weakKeys []string) *Game {
+	preview := weakKeys
+	if len(preview) > 4 {
+		preview = preview[:4]
+	}
+	label := "weak keys"
+	if len(preview) > 0 {
+		label = "weak keys (" + strings.Join(preview, " ") + ")"
+	}
+
+	g := &Game{
+		duration:   duration,
+		errors:     make(map[int]bool),
+		mistakeAt:  make(map[int]bool),
+		keyStats:   make(map[string]KeyStat),
+		difficulty: difficulty,
+		drillLabel: label,
+	}
+
+	if mode == "code" {
+		g.CodeMode = true
+		g.Snippet = lang.WeakKeySnippet(language, weakKeys)
+		g.text = normalizeTabs(g.Snippet.Content)
+	} else {
+		words := lang.WeakKeyWords(language, difficulty, weakKeys, 200)
 		g.text = strings.Join(words, " ")
 	}
 
@@ -100,12 +174,23 @@ func (g *Game) TypeChar(ch rune) {
 		return
 	}
 
+	now := time.Now()
 	if !g.started {
 		g.started = true
-		g.LastTick = time.Now()
+		g.LastTick = now
 	}
 
-	g.lastTyped = time.Now()
+	var dt int64
+	if !g.lastTyped.IsZero() {
+		dt = now.Sub(g.lastTyped).Milliseconds()
+		if dt < 0 {
+			dt = 0
+		}
+		if dt > 2000 {
+			dt = 2000
+		}
+	}
+	g.lastTyped = now
 
 	pos := len(g.input)
 	if pos >= len(g.text) {
@@ -126,10 +211,12 @@ func (g *Game) TypeChar(ch rune) {
 	}
 
 	g.input += string(ch)
-	if g.text[pos] != byte(ch) {
+	missed := g.text[pos] != byte(ch)
+	if missed {
 		g.errors[pos] = true
 		g.mistakeAt[pos] = true
 	}
+	g.recordKeyStat(rune(g.text[pos]), missed, dt)
 
 	// auto-skip newlines and leading indentation
 	for len(g.input) < len(g.text) {
@@ -324,6 +411,25 @@ func (g *Game) Reset(mode string, language string, difficulty string) {
 	g.lastTyped = time.Time{}
 	g.LastTick = time.Time{}
 	g.raceTrack = nil
+	g.keyStats = make(map[string]KeyStat)
+	g.drillLabel = ""
+}
+
+func (g *Game) recordKeyStat(expected rune, missed bool, dt int64) {
+	key, ok := CanonicalKey(expected)
+	if !ok {
+		return
+	}
+	if g.keyStats == nil {
+		g.keyStats = make(map[string]KeyStat)
+	}
+	ks := g.keyStats[key]
+	ks.Hits++
+	if missed {
+		ks.Misses++
+	}
+	ks.TotalMS += dt
+	g.keyStats[key] = ks
 }
 
 func (g *Game) recordRacePoint() {

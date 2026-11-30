@@ -49,7 +49,8 @@ type model struct {
 	finishedAt    time.Time
 	showingErrors bool
 
-	prof profileData
+	prof       profileData
+	profileTab int
 
 	message string
 	msgTime time.Time
@@ -62,6 +63,9 @@ type model struct {
 	raceCur     int
 	races       []game.RaceRecord
 	activeRace  *game.RaceRecord
+
+	drillWords []string
+	drillWeak  []string
 }
 
 func New() model {
@@ -80,7 +84,7 @@ func New() model {
 type tick time.Time
 
 func (m model) isPaused() bool {
-	return m.pickingDur || m.pickingLang || m.pickingLesson || m.pickingTheme || m.showHelp || m.pickingRace
+	return m.pickingDur || m.pickingLang || m.pickingLesson || m.pickingTheme || m.pickingDifficulty || m.showHelp || m.pickingRace
 }
 
 func (m model) Init() tea.Cmd {
@@ -112,6 +116,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						durToSave = m.game.TimeLeft()
 					}
 					game.SaveResult(m.result, durToSave, m.mode, m.lang)
+					game.SaveKeyStats(m.game.KeyStats())
 					game.SaveRace(game.RaceRecord{
 						ID:         time.Now().Format("20060102150405.000000000"),
 						At:         time.Now().Format("2006-01-02 15:04"),
@@ -210,6 +215,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.duration = durations[m.durCur]
 				m.pickingDur = false
 				m.activeRace = nil
+				m.clearDrill()
 				m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
 				m.save()
 				return m, nil
@@ -237,6 +243,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.difficulty = difficulties[m.diffCur]
 				m.pickingDifficulty = false
 				m.activeRace = nil
+				m.clearDrill()
 				m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
 				m.save()
 				return m, nil
@@ -307,6 +314,39 @@ func (m model) View() string {
 	}
 
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, body)
+}
+
+func (m *model) clearDrill() {
+	m.drillWords = nil
+	m.drillWeak = nil
+}
+
+func (m model) restartGame() *game.Game {
+	if len(m.drillWords) > 0 {
+		return game.NewWordDrill(m.duration, m.drillWords)
+	}
+	if len(m.drillWeak) > 0 {
+		return game.NewWeakDrill(m.duration, m.mode, m.lang, m.difficulty, m.drillWeak)
+	}
+	g := game.New(m.duration, m.mode, m.lang, m.difficulty)
+	if m.activeRace != nil {
+		g.SetText(m.activeRace.Text)
+	}
+	return g
+}
+
+func (m *model) startWeakDrill() bool {
+	weak := game.WeakKeyNames(game.LoadKeyStats(), 6)
+	if len(weak) == 0 {
+		m.message = "complete a test first to detect weak keys"
+		m.msgTime = time.Now()
+		return false
+	}
+	m.activeRace = nil
+	m.drillWords = nil
+	m.drillWeak = weak
+	m.game = game.NewWeakDrill(m.duration, m.mode, m.lang, m.difficulty, weak)
+	return true
 }
 
 func (m model) save() {

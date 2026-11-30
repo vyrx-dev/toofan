@@ -25,13 +25,10 @@ func (m model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case "tab":
-		m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
-		if m.activeRace != nil {
-			m.game.SetText(m.activeRace.Text)
-		}
+		m.game = m.restartGame()
 
 	case "ctrl+d":
-		if m.mode == "words" {
+		if m.mode == "words" && !m.game.Started() {
 			m.activeRace = nil
 			m.pickingDifficulty = true
 			m.diffCur = 0
@@ -46,6 +43,7 @@ func (m model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "ctrl+w":
 		if !m.game.Started() {
 			m.activeRace = nil
+			m.clearDrill()
 			if m.mode == "words" {
 				m.mode = "code"
 			} else {
@@ -55,6 +53,17 @@ func (m model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.save()
 		} else {
 			m.game.BackspaceWord()
+		}
+
+	case "ctrl+k":
+		if !m.game.Started() {
+			if len(m.drillWords) > 0 || len(m.drillWeak) > 0 {
+				m.clearDrill()
+				m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
+				return m, nil
+			}
+			m.startWeakDrill()
+			return m, nil
 		}
 
 	case "ctrl+l":
@@ -234,6 +243,9 @@ func (m model) viewTyping(p theme.Palette) string {
 			modeLabel = "words"
 		}
 		infoStr := modeLabel + " · ? help"
+		if label := m.game.DrillLabel(); label != "" {
+			infoStr = modeLabel + " · drill: " + label + " · ctrl+k exit"
+		}
 		if m.activeRace != nil {
 			infoStr += fmt.Sprintf(" · old %.0f", m.activeRace.Stats.WPM)
 		}
@@ -261,10 +273,12 @@ func (m model) viewHelp(p theme.Palette) string {
 		val.Render("ctrl+p") + dim.Render("    open profile"),
 		val.Render("ctrl+d") + dim.Render("    change difficulty (words mode only)"),
 		val.Render("ctrl+g") + dim.Render("    race against previous run"),
+		val.Render("ctrl+k") + dim.Render("    drill weak keys"),
 		val.Render("ctrl+c") + dim.Render("    exit toofan"),
 		val.Render("tab") + dim.Render("       restart test"),
 		val.Render("esc") + dim.Render("       configure duration"),
 		val.Render("e") + dim.Render("         view error words (results screen)"),
+		val.Render("p") + dim.Render("         practice error words (results screen)"),
 		val.Render("?") + dim.Render("         show this help"),
 		"",
 		dim.Render("press any key to close"),
