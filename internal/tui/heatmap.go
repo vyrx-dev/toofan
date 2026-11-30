@@ -226,29 +226,30 @@ func renderMechKeyboard(stats map[string]game.KeyStat, median float64, p theme.P
 		return renderCompactKeyboard(stats, median, p)
 	}
 
-	rows := make([]string, 0, len(layout))
-	for _, row := range layout {
-		rows = append(rows, renderSculptedRow(row, stats, median, p))
+	rows := make([]string, 0, len(layout)*2)
+	for i, row := range layout {
+		if i > 0 {
+			rows = append(rows, "")
+		}
+		rows = append(rows, renderKeyRow(row, stats, median, p))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-func renderSculptedRow(caps []keyCap, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
-	var topParts, botParts []string
+func renderKeyRow(caps []keyCap, stats map[string]game.KeyStat, median float64, p theme.Palette) string {
+	parts := make([]string, 0, len(caps))
 	for _, kc := range caps {
 		tier := tierNone
 		if !kc.isMod {
 			tier = classifyTier(combineKeyStats(stats, kc.keys), median)
 		}
-		top, bot := renderSculptedCap(kc.label, kc.width, tier, kc.isMod, p)
-		topParts = append(topParts, top)
-		botParts = append(botParts, bot)
+		parts = append(parts, renderSolidCap(kc.label, kc.width, tier, kc.isMod, p))
 	}
-	return strings.Join(topParts, " ") + "\n" + strings.Join(botParts, " ")
+	return strings.Join(parts, " ")
 }
 
-func renderSculptedCap(label string, width int, tier heatTier, isMod bool, p theme.Palette) (string, string) {
-	fg, bg, bevel, bold := tierColors(tier, isMod, p)
+func renderSolidCap(label string, width int, tier heatTier, isMod bool, p theme.Palette) string {
+	fg, bg, bold := tierColors(tier, isMod, p)
 
 	padTotal := width - len(label)
 	if padTotal < 0 {
@@ -258,16 +259,14 @@ func renderSculptedCap(label string, width int, tier heatTier, isMod bool, p the
 	padR := padTotal - padL
 	face := strings.Repeat(" ", padL) + label + strings.Repeat(" ", padR)
 
-	faceStyle := lipgloss.NewStyle().Foreground(fg)
+	st := lipgloss.NewStyle().Foreground(fg)
 	if bg != "" {
-		faceStyle = faceStyle.Background(bg)
+		st = st.Background(bg)
 	}
 	if bold {
-		faceStyle = faceStyle.Bold(true)
+		st = st.Bold(true)
 	}
-
-	bevelStyle := lipgloss.NewStyle().Foreground(bevel)
-	return faceStyle.Render(face), bevelStyle.Render(strings.Repeat("▀", width))
+	return st.Render(face)
 }
 
 func renderCompactKeyboard(stats map[string]game.KeyStat, median float64, p theme.Palette) string {
@@ -279,7 +278,7 @@ func renderCompactKeyboard(stats map[string]game.KeyStat, median float64, p them
 				continue
 			}
 			tier := classifyTier(combineKeyStats(stats, kc.keys), median)
-			fg, bg, _, bold := tierColors(tier, false, p)
+			fg, bg, bold := tierColors(tier, false, p)
 			st := lipgloss.NewStyle().Foreground(fg)
 			if bg != "" {
 				st = st.Background(bg)
@@ -327,15 +326,16 @@ func renderSymbolPanel(stats map[string]game.KeyStat, median float64, p theme.Pa
 		capW = 4
 	}
 	rows := []string{hi.Render("code symbols"), ""}
-	for _, symRow := range codeSymbolRows {
-		var topParts, botParts []string
+	for i, symRow := range codeSymbolRows {
+		if i > 0 {
+			rows = append(rows, "")
+		}
+		parts := make([]string, 0, len(symRow))
 		for _, sym := range symRow {
 			tier := classifyTier(stats[sym], median)
-			top, bot := renderSculptedCap(sym, capW, tier, false, p)
-			topParts = append(topParts, top)
-			botParts = append(botParts, bot)
+			parts = append(parts, renderSolidCap(sym, capW, tier, false, p))
 		}
-		rows = append(rows, strings.Join(topParts, " ")+"\n"+strings.Join(botParts, " "))
+		rows = append(rows, strings.Join(parts, " "))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
@@ -370,33 +370,27 @@ func classifyTier(ks game.KeyStat, median float64) heatTier {
 	}
 }
 
-func tierColors(tier heatTier, isMod bool, p theme.Palette) (fg, bg, bevel lipgloss.Color, bold bool) {
+func tierColors(tier heatTier, isMod bool, p theme.Palette) (fg, bg lipgloss.Color, bold bool) {
 	if isMod {
 		capBg := blendOr(p.Foreground, p.Background, 0.16, "")
-		capBevel := blendOr(p.Foreground, p.Background, 0.09, p.Foreground)
-		return p.Foreground, capBg, capBevel, false
+		return p.Foreground, capBg, false
 	}
 	if tier == tierNone {
 		capBg := blendOr(p.Foreground, p.Background, 0.22, "")
-		capBevel := blendOr(p.Foreground, p.Background, 0.12, p.Foreground)
-		return p.Foreground, capBg, capBevel, false
+		return p.Foreground, capBg, false
 	}
 
 	switch tier {
 	case tierWeak:
-		bevelCol := blendOr(p.Error, p.Background, 0.55, p.Error)
-		return p.Background, p.Error, bevelCol, true
+		return p.Background, p.Error, true
 	case tierShaky:
-		bevelCol := blendOr(p.Accent, p.Background, 0.52, p.Accent)
-		return p.Background, p.Accent, bevelCol, true
+		return p.Background, p.Accent, true
 	case tierOK:
 		capBg := blendOr(p.Typed, p.Background, 0.24, "")
-		bevelCol := blendOr(p.Typed, p.Background, 0.13, p.Typed)
-		return p.Typed, capBg, bevelCol, false
+		return p.Typed, capBg, false
 	default:
 		capBg := blendOr(p.Success, p.Background, 0.34, "")
-		bevelCol := blendOr(p.Success, p.Background, 0.19, p.Success)
-		return p.Success, capBg, bevelCol, true
+		return p.Success, capBg, true
 	}
 }
 
