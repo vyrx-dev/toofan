@@ -44,6 +44,7 @@ func (m model) handleResults(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.activeRace != nil {
 			m.game.SetText(m.activeRace.Text)
 		}
+		m.syncSyntax()
 		m.showingErrors = false
 		m.active = screenTyping
 		return m, nil
@@ -58,6 +59,7 @@ func (m model) handleResults(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.activeRace != nil {
 		m.game.SetText(m.activeRace.Text)
 	}
+	m.syncSyntax()
 	m.showingErrors = false
 	m.active = screenTyping
 	return m, nil
