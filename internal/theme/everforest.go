@@ -11,4 +11,11 @@ var Everforest = Palette{
 	Cursor:     lipgloss.Color("#d3c6aa"),
 	Accent:     lipgloss.Color("#a7c080"),
 	Success:    lipgloss.Color("#83c092"),
+	Keyword:    lipgloss.Color("#e67e80"),
+	Type:       lipgloss.Color("#dbbc7f"),
+	String:     lipgloss.Color("#a7c080"),
+	Number:     lipgloss.Color("#d699b6"),
+	Comment:    lipgloss.Color("#7a8478"),
+	Operator:   lipgloss.Color("#e69875"),
+	Function:   lipgloss.Color("#7fbbb3"),
 }

@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/vyrx-dev/toofan/internal/game"
+	"github.com/vyrx-dev/toofan/internal/syntax"
 	"github.com/vyrx-dev/toofan/internal/theme"
 )
 
@@ -62,19 +63,27 @@ type model struct {
 	raceCur     int
 	races       []game.RaceRecord
 	activeRace  *game.RaceRecord
+
+	syntaxOn     bool
+	syntaxLang   string
+	syntaxText   string
+	syntaxTokens []syntax.Kind
 }
 
 func New() model {
 	duration, mode, language, difficulty, th := game.LoadConfig()
 	theme.Current = theme.ByName(th)
 
-	return model{
+	m := model{
 		game:       game.New(duration, mode, language, difficulty),
 		duration:   duration,
 		mode:       mode,
 		lang:       language,
 		difficulty: difficulty,
+		syntaxOn:   true,
 	}
+	m.syncSyntax()
+	return m
 }
 
 type tick time.Time
@@ -211,6 +220,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.pickingDur = false
 				m.activeRace = nil
 				m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
+				m.syncSyntax()
 				m.save()
 				return m, nil
 			case "esc":
@@ -307,6 +317,33 @@ func (m model) View() string {
 	}
 
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, body)
+}
+
+func (m *model) syncSyntax() {
+	if !m.game.CodeMode || !m.syntaxOn {
+		m.syntaxLang = ""
+		m.syntaxText = ""
+		m.syntaxTokens = nil
+		return
+	}
+	text := m.game.Text()
+	if m.syntaxLang == m.lang && m.syntaxText == text && len(m.syntaxTokens) == len(text) {
+		return
+	}
+	m.syntaxLang = m.lang
+	m.syntaxText = text
+	m.syntaxTokens = syntax.Tokenize(m.lang, text)
+}
+
+func (m model) activeTokens() []syntax.Kind {
+	if !m.game.CodeMode || !m.syntaxOn {
+		return nil
+	}
+	text := m.game.Text()
+	if m.syntaxLang == m.lang && m.syntaxText == text && len(m.syntaxTokens) == len(text) {
+		return m.syntaxTokens
+	}
+	return syntax.Tokenize(m.lang, text)
 }
 
 func (m model) save() {
