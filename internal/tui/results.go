@@ -23,11 +23,34 @@ func (m model) handleResults(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.showingErrors = !m.showingErrors
 			return m, nil
 		}
+	case "p":
+		if words := m.game.ErrorWords(); len(words) > 0 {
+			m.activeRace = nil
+			m.drillWeak = nil
+			m.drillWords = words
+			m.game = game.NewWordDrill(m.duration, words)
+			m.showingErrors = false
+			m.active = screenTyping
+			return m, nil
+		}
+	case "enter":
+		if m.showingErrors {
+			if words := m.game.ErrorWords(); len(words) > 0 {
+				m.activeRace = nil
+				m.drillWeak = nil
+				m.drillWords = words
+				m.game = game.NewWordDrill(m.duration, words)
+				m.showingErrors = false
+				m.active = screenTyping
+				return m, nil
+			}
+		}
 	case "tab":
 		// restart immediately after a finished test
 	case "ctrl+t":
 		theme.Next()
 		m.save()
+		return m, nil
 	case "esc":
 		if m.showingErrors {
 			m.showingErrors = false
@@ -40,10 +63,7 @@ func (m model) handleResults(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.durCur = i
 			}
 		}
-		m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
-		if m.activeRace != nil {
-			m.game.SetText(m.activeRace.Text)
-		}
+		m.game = m.restartGame()
 		m.showingErrors = false
 		m.active = screenTyping
 		return m, nil
@@ -54,10 +74,7 @@ func (m model) handleResults(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
-	if m.activeRace != nil {
-		m.game.SetText(m.activeRace.Text)
-	}
+	m.game = m.restartGame()
 	m.showingErrors = false
 	m.active = screenTyping
 	return m, nil
@@ -143,12 +160,17 @@ func (m model) viewResults(p theme.Palette) string {
 	} else if m.pb > 0 {
 		out = append(out, dim.Render(fmt.Sprintf("pb %.0f", m.pb)))
 	}
+
+	if errWords := m.game.ErrorWords(); len(errWords) > 0 {
+		out = append(out, "", dim.Render(fmt.Sprintf("e errors (%d) · p practice errors · tab restart", len(errWords))))
+	}
 	return lipgloss.JoinVertical(lipgloss.Center, out...)
 }
 
 func (m model) viewErrors(p theme.Palette) string {
 	hi := lipgloss.NewStyle().Foreground(p.Accent)
 	errStyle := lipgloss.NewStyle().Foreground(p.Error)
+	dim := lipgloss.NewStyle().Foreground(p.Foreground)
 
 	errWords := m.game.ErrorWords()
 
@@ -164,6 +186,8 @@ func (m model) viewErrors(p theme.Palette) string {
 		row := errStyle.Render(strings.Join(errWords[i:end], "  "))
 		out = append(out, row)
 	}
+
+	out = append(out, "", dim.Render("p / enter practice these words · esc back"))
 
 	return lipgloss.JoinVertical(lipgloss.Center, out...)
 }

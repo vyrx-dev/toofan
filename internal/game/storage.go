@@ -216,7 +216,7 @@ func SaveBackup() (string, error) {
 	dest := filepath.Join(backupDir, fmt.Sprintf("toofan_backup_%s.bak", stamp))
 
 	var bundle strings.Builder
-	for _, name := range []string{"config.json", "results.jsonl", "races.jsonl"} {
+	for _, name := range []string{"config.json", "results.jsonl", "races.jsonl", "keystats.json"} {
 		data, err := os.ReadFile(filepath.Join(dataDir, name))
 		if err != nil {
 			continue
@@ -529,4 +529,29 @@ func ListBackups() ([]string, string) {
 		files[i], files[j] = files[j], files[i]
 	}
 	return files, backupDir
+}
+
+func LoadKeyStats() map[string]KeyStat {
+	data, err := os.ReadFile(filepath.Join(dataDir, "keystats.json"))
+	if err != nil {
+		return make(map[string]KeyStat)
+	}
+	var stats map[string]KeyStat
+	if err := json.Unmarshal(data, &stats); err != nil || stats == nil {
+		return make(map[string]KeyStat)
+	}
+	return stats
+}
+
+func SaveKeyStats(session map[string]KeyStat) {
+	if len(session) == 0 {
+		return
+	}
+	os.MkdirAll(dataDir, 0755)
+	merged := MergeKeyStats(LoadKeyStats(), session)
+	b, err := json.MarshalIndent(merged, "", "  ")
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(filepath.Join(dataDir, "keystats.json"), b, 0644)
 }

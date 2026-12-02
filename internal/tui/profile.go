@@ -23,6 +23,7 @@ type profileData struct {
 	Activity      map[string]int
 	RecentAvg     float64
 	RecentCodeAvg float64
+	KeyStats      map[string]game.KeyStat
 }
 
 type testEntry struct {
@@ -39,6 +40,7 @@ func loadProfile() profileData {
 	pd := profileData{
 		Best:     make(map[string]map[int]float64),
 		Activity: make(map[string]int),
+		KeyStats: game.LoadKeyStats(),
 	}
 	pd.Best["words"] = make(map[int]float64)
 	pd.Best["code"] = make(map[int]float64)
@@ -140,8 +142,19 @@ func parseResultLine(line string) (testEntry, bool) {
 }
 
 func (m model) handleProfile(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	m.active = screenTyping
-	return m, nil
+	switch msg.String() {
+	case "tab", "left", "right", "h", "l":
+		m.profileTab = (m.profileTab + 1) % 2
+		return m, nil
+	case "d":
+		if m.startWeakDrill() {
+			m.active = screenTyping
+		}
+		return m, nil
+	default:
+		m.active = screenTyping
+		return m, nil
+	}
 }
 
 func truncateLang(lang string) string {
@@ -177,7 +190,14 @@ func (m model) viewProfile(p theme.Palette) string {
 	}
 	paneWidth := fullWidth / 3
 
-	title := val.Render("_toofan")
+	tabOverview := dim.Render("overview")
+	tabKeyboard := dim.Render("keyboard")
+	if m.profileTab == 0 {
+		tabOverview = hi.Bold(true).Render("overview")
+	} else {
+		tabKeyboard = hi.Bold(true).Render("keyboard")
+	}
+	title := val.Render("_toofan") + dim.Render("   ") + tabOverview + dim.Render(" · ") + tabKeyboard
 
 	paneStyle := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
@@ -343,6 +363,18 @@ func (m model) viewProfile(p theme.Palette) string {
 		wideBoxWidth = rowWidth
 	}
 
+	if m.profileTab == 1 {
+		hint := dim.Render("tab overview · d drill weak keys · esc close")
+		body := lipgloss.JoinVertical(lipgloss.Left,
+			title,
+			"",
+			m.viewHeatmap(p, wideBoxWidth),
+			"",
+			hint,
+		)
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, body)
+	}
+
 	var histRows []string
 	header := lipgloss.JoinHorizontal(lipgloss.Left,
 		col(7, hi.Render("wpm")),
@@ -407,12 +439,15 @@ func (m model) viewProfile(p theme.Palette) string {
 		),
 	)
 
+	hint := dim.Render("tab keyboard · d drill weak keys · esc close")
 	body := lipgloss.JoinVertical(lipgloss.Left,
 		title,
 		"",
 		topRow,
 		histBox,
 		heatBox,
+		"",
+		hint,
 	)
 
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, body)

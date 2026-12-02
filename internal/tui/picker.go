@@ -27,6 +27,7 @@ func (m model) handlePicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.lang = lang.Names[m.langCur]
 		m.pickingLang = false
 		m.activeRace = nil
+		m.clearDrill()
 		m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
 		m.save()
 	case "esc":
@@ -57,6 +58,7 @@ func (m model) handleLessonPicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		m.pickingLesson = false
 		m.activeRace = nil
+		m.clearDrill()
 		m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
 		if m.lessonCur > 0 && m.lessonCur <= len(snippets) {
 			m.game.Snippet = snippets[m.lessonCur-1]
@@ -151,6 +153,7 @@ func (m model) handleRacePicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if len(m.races) > 0 {
 			r := m.races[m.raceCur]
 			m.activeRace = &r
+			m.clearDrill()
 			m.duration = r.Duration
 			m.mode = r.Mode
 			m.lang = r.Language
