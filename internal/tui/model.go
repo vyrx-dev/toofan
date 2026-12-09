@@ -28,6 +28,7 @@ type model struct {
 	mode       string // "words" or "code"
 	lang       string
 	difficulty string
+	showWPM    bool
 
 	width, height int
 
@@ -65,7 +66,7 @@ type model struct {
 }
 
 func New() model {
-	duration, mode, language, difficulty, th := game.LoadConfig()
+	duration, mode, language, difficulty, th, showWPM := game.LoadConfig()
 	theme.Current = theme.ByName(th)
 
 	return model{
@@ -74,6 +75,7 @@ func New() model {
 		mode:       mode,
 		lang:       language,
 		difficulty: difficulty,
+		showWPM:    showWPM,
 	}
 }
 
@@ -310,7 +312,7 @@ func (m model) View() string {
 }
 
 func (m model) save() {
-	game.SaveConfig(m.duration, m.mode, m.lang, m.difficulty, theme.Current.Name)
+	game.SaveConfig(m.duration, m.mode, m.lang, m.difficulty, theme.Current.Name, m.showWPM)
 }
 
 func nextDur(cur int) int {

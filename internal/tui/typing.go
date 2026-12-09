@@ -85,6 +85,11 @@ func (m model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 
+	case "ctrl+v":
+		m.showWPM = !m.showWPM
+		m.save()
+		return m, nil
+
 	case "ctrl+h":
 		if !m.game.Started() {
 			m.showHelp = true
@@ -186,9 +191,10 @@ func (m model) viewTyping(p theme.Palette) string {
 	// timer at top
 	var topLine string
 	if m.game.Started() {
-		timeLeft := m.game.TimeLeft()
-		wpm := m.game.Stats().WPM
-		topLine = hi.Render(fmt.Sprintf("%d", timeLeft)) + dim.Render(fmt.Sprintf("   %.0f wpm", wpm))
+		topLine = hi.Render(fmt.Sprintf("%d", m.game.TimeLeft()))
+		if m.showWPM {
+			topLine += dim.Render(fmt.Sprintf("   %.0f wpm", m.game.Stats().WPM))
+		}
 	} else {
 		if m.duration == 0 {
 			topLine = hi.Render("∞")
@@ -234,7 +240,7 @@ func (m model) viewTyping(p theme.Palette) string {
 			modeLabel = "words"
 		}
 		infoStr := modeLabel + " · ? help"
-		if m.activeRace != nil {
+		if m.activeRace != nil && m.showWPM {
 			infoStr += fmt.Sprintf(" · old %.0f", m.activeRace.Stats.WPM)
 		}
 		info := dim.Render(infoStr)
@@ -261,6 +267,7 @@ func (m model) viewHelp(p theme.Palette) string {
 		val.Render("ctrl+p") + dim.Render("    open profile"),
 		val.Render("ctrl+d") + dim.Render("    change difficulty (words mode only)"),
 		val.Render("ctrl+g") + dim.Render("    race against previous run"),
+		val.Render("ctrl+v") + dim.Render("    toggle wpm display"),
 		val.Render("ctrl+c") + dim.Render("    exit toofan"),
 		val.Render("tab") + dim.Render("       restart test"),
 		val.Render("esc") + dim.Render("       configure duration"),

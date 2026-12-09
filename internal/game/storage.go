@@ -31,6 +31,7 @@ type ConfigRecord struct {
 	Lang       string             `json:"lang"`
 	Difficulty string             `json:"difficulty"`
 	Theme      string             `json:"theme"`
+	ShowWPM    bool               `json:"show_wpm"`
 	PB         map[string]float64 `json:"pb"`
 }
 
@@ -150,12 +151,13 @@ func LoadRaces() []RaceRecord {
 	return out
 }
 
-func LoadConfig() (duration int, mode string, language string, difficulty string, themeName string) {
-	duration, mode, language, difficulty, themeName = 30, "words", "go", "easy", "tokyonight"
+func LoadConfig() (duration int, mode string, language string, difficulty string, themeName string, showWPM bool) {
+	duration, mode, language, difficulty, themeName, showWPM = 30, "words", "go", "easy", "tokyonight", true
 	cfg, ok := loadConfigRecord()
 	if !ok {
 		return
 	}
+	showWPM = cfg.ShowWPM
 	if cfg.Duration > 0 {
 		duration = cfg.Duration
 	}
@@ -174,13 +176,14 @@ func LoadConfig() (duration int, mode string, language string, difficulty string
 	return
 }
 
-func SaveConfig(duration int, mode string, language string, difficulty string, themeName string) {
+func SaveConfig(duration int, mode string, language string, difficulty string, themeName string, showWPM bool) {
 	cfg, _ := loadConfigRecord()
 	cfg.Duration = duration
 	cfg.Mode = mode
 	cfg.Lang = language
 	cfg.Difficulty = difficulty
 	cfg.Theme = themeName
+	cfg.ShowWPM = showWPM
 	saveConfigRecord(cfg)
 }
 
@@ -238,6 +241,7 @@ func loadConfigRecord() (ConfigRecord, bool) {
 		Lang:       "go",
 		Difficulty: "easy",
 		Theme:      "tokyonight",
+		ShowWPM:    true,
 		PB:         make(map[string]float64),
 	}
 	data, err := os.ReadFile(filepath.Join(dataDir, "config.json"))
