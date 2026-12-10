@@ -319,6 +319,10 @@ func (m model) View() string {
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, body)
 }
 
+func (m model) syntaxValid() bool {
+	return m.syntaxLang == m.lang && m.syntaxText == m.game.Text() && len(m.syntaxTokens) == len(m.game.Text())
+}
+
 func (m *model) syncSyntax() {
 	if !m.game.CodeMode || !m.syntaxOn {
 		m.syntaxLang = ""
@@ -326,10 +330,10 @@ func (m *model) syncSyntax() {
 		m.syntaxTokens = nil
 		return
 	}
-	text := m.game.Text()
-	if m.syntaxLang == m.lang && m.syntaxText == text && len(m.syntaxTokens) == len(text) {
+	if m.syntaxValid() {
 		return
 	}
+	text := m.game.Text()
 	m.syntaxLang = m.lang
 	m.syntaxText = text
 	m.syntaxTokens = syntax.Tokenize(m.lang, text)
@@ -339,11 +343,10 @@ func (m model) activeTokens() []syntax.Kind {
 	if !m.game.CodeMode || !m.syntaxOn {
 		return nil
 	}
-	text := m.game.Text()
-	if m.syntaxLang == m.lang && m.syntaxText == text && len(m.syntaxTokens) == len(text) {
+	if m.syntaxValid() {
 		return m.syntaxTokens
 	}
-	return syntax.Tokenize(m.lang, text)
+	return syntax.Tokenize(m.lang, m.game.Text())
 }
 
 func (m model) save() {

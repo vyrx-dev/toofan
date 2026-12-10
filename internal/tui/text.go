@@ -89,9 +89,10 @@ func syntaxStyles(p theme.Palette) ([8]lipgloss.Style, [8]lipgloss.Style) {
 	var typed, untyped [8]lipgloss.Style
 	for k, c := range colors {
 		typed[k] = lipgloss.NewStyle().Foreground(c)
-		if syntax.Kind(k) == syntax.Plain {
+		switch syntax.Kind(k) {
+		case syntax.Plain, syntax.Comment:
 			untyped[k] = lipgloss.NewStyle().Foreground(p.Foreground)
-		} else {
+		default:
 			untyped[k] = lipgloss.NewStyle().Foreground(p.Dim(c))
 		}
 	}

@@ -91,3 +91,34 @@ size_t n = 0xff;`
 	assertToken(t, "c", cCode, "size_t", Type)
 	assertToken(t, "c", cCode, "0xff", Number)
 }
+
+func FuzzTokenize(f *testing.F) {
+	seeds := []struct{ language, text string }{
+		{"", ""},
+		{"", "package main"},
+		{"unknown", "func main() {}"},
+		{"go", "func main() {\n\tname := \"toofan\" // greeting\n}"},
+		{"go", "/* unterminated comment"},
+		{"python", "msg = f\"unterminated string"},
+		{"python", "doc = \"\"\"unterminated triple"},
+		{"go", "s := `unterminated backtick"},
+		{"rust", "fn first<'a>(s: &'a str) {}"},
+		{"go", "var 世界 = \"héllo\""},
+		{"c", "#include <stdio.h>\n/* 世界 */\n"},
+		{"go", string([]byte{0xff, 0xfe, 0x00, 'x', '\n'})},
+	}
+	for _, s := range seeds {
+		f.Add(s.language, s.text)
+	}
+	f.Fuzz(func(t *testing.T, language, text string) {
+		tokens := Tokenize(language, text)
+		if len(tokens) != len(text) {
+			t.Fatalf("Tokenize(%q, %q) returned %d tokens for %d bytes", language, text, len(tokens), len(text))
+		}
+		for i, k := range tokens {
+			if k > Function {
+				t.Fatalf("Tokenize(%q, %q) byte %d: kind %d out of range Plain..Function", language, text, i, k)
+			}
+		}
+	})
+}
