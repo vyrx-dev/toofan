@@ -29,6 +29,20 @@ func (m model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.activeRace != nil {
 			m.game.SetText(m.activeRace.Text)
 		}
+		m.syncSyntax()
+
+	case "ctrl+y":
+		if m.mode == "code" {
+			m.syntaxOn = !m.syntaxOn
+			m.syncSyntax()
+			if m.syntaxOn {
+				m.message = "syntax highlighting: on"
+			} else {
+				m.message = "syntax highlighting: off"
+			}
+			m.msgTime = time.Now()
+			return m, nil
+		}
 
 	case "ctrl+d":
 		if m.mode == "words" {
@@ -52,6 +66,7 @@ func (m model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.mode = "words"
 			}
 			m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
+			m.syncSyntax()
 			m.save()
 		} else {
 			m.game.BackspaceWord()
@@ -181,7 +196,7 @@ func (m model) viewTyping(p theme.Palette) string {
 
 	text := lipgloss.NewStyle().
 		Padding(0, 2).
-		Render(colorText(m.game, p, lines, top, bot, ghostPos))
+		Render(colorText(m.game, p, lines, top, bot, ghostPos, m.activeTokens()))
 
 	// timer at top
 	var topLine string
@@ -257,6 +272,7 @@ func (m model) viewHelp(p theme.Palette) string {
 		val.Render("ctrl+w") + dim.Render("    toggle words/code"),
 		val.Render("ctrl+l") + dim.Render("    change language (code mode only)"),
 		val.Render("ctrl+o") + dim.Render("    change lesson (code mode only)"),
+		val.Render("ctrl+y") + dim.Render("    toggle syntax highlighting (code mode only)"),
 		val.Render("ctrl+t") + dim.Render("    change theme"),
 		val.Render("ctrl+p") + dim.Render("    open profile"),
 		val.Render("ctrl+d") + dim.Render("    change difficulty (words mode only)"),

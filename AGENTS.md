@@ -68,10 +68,17 @@ var MyTheme = Palette{
     Cursor:     lipgloss.Color("#ffffff"),
     Accent:     lipgloss.Color("#00ff00"),
     Success:    lipgloss.Color("#00ff00"),
+    Keyword:    lipgloss.Color("#c586c0"),
+    Type:       lipgloss.Color("#4ec9b0"),
+    String:     lipgloss.Color("#ce9178"),
+    Number:     lipgloss.Color("#b5cea8"),
+    Comment:    lipgloss.Color("#6a9955"),
+    Operator:   lipgloss.Color("#d4d4d4"),
+    Function:   lipgloss.Color("#569cd6"),
 }
 ```
 
-Then add `MyTheme` to the `All` slice in `theme.go`.
+Then add `MyTheme` to the `All` slice in `theme.go`. Built-in themes in `All` must define all seven syntax colors; the renderer still falls back to `Accent`, `Success`, `Typed`, and `Foreground` for incomplete palettes, while the strict completeness test in `theme_test.go` covers built-ins.
 
 ### New Language
 

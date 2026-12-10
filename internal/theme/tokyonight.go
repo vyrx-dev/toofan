@@ -11,4 +11,11 @@ var TokyoNight = Palette{
 	Cursor:     lipgloss.Color("#c0caf5"),
 	Accent:     lipgloss.Color("#7aa2f7"),
 	Success:    lipgloss.Color("#9ece6a"),
+	Keyword:    lipgloss.Color("#bb9af7"),
+	Type:       lipgloss.Color("#2ac3de"),
+	String:     lipgloss.Color("#9ece6a"),
+	Number:     lipgloss.Color("#ff9e64"),
+	Comment:    lipgloss.Color("#565f89"),
+	Operator:   lipgloss.Color("#89ddff"),
+	Function:   lipgloss.Color("#7aa2f7"),
 }

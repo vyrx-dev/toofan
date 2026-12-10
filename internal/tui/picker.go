@@ -28,6 +28,7 @@ func (m model) handlePicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.pickingLang = false
 		m.activeRace = nil
 		m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
+		m.syncSyntax()
 		m.save()
 	case "esc":
 		m.pickingLang = false
@@ -62,6 +63,7 @@ func (m model) handleLessonPicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.game.Snippet = snippets[m.lessonCur-1]
 			m.game.SetText(m.game.Snippet.Content)
 		}
+		m.syncSyntax()
 		m.save()
 	case "esc":
 		m.pickingLesson = false
@@ -157,6 +159,7 @@ func (m model) handleRacePicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.difficulty = r.Difficulty
 			m.game = game.New(m.duration, m.mode, m.lang, m.difficulty)
 			m.game.SetText(r.Text)
+			m.syncSyntax()
 			m.save()
 		}
 		m.pickingRace = false

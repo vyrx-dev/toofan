@@ -5,16 +5,23 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/vyrx-dev/toofan/internal/game"
+	"github.com/vyrx-dev/toofan/internal/syntax"
 	"github.com/vyrx-dev/toofan/internal/theme"
 )
 
-// colorText renders visible lines with typed/error/cursor/untyped styling
-func colorText(g *game.Game, p theme.Palette, lines []string, top, bot int, ghostPos int) string {
+// colorText renders visible lines with typed/error/cursor/untyped and optional syntax styling
+func colorText(g *game.Game, p theme.Palette, lines []string, top, bot int, ghostPos int, tokens []syntax.Kind) string {
 	ok := lipgloss.NewStyle().Foreground(p.Typed)
 	bad := lipgloss.NewStyle().Foreground(p.Error).Underline(true)
 	cur := lipgloss.NewStyle().Foreground(p.Background).Background(p.Cursor)
 	ghost := lipgloss.NewStyle().Foreground(p.Accent).Underline(true)
 	dim := lipgloss.NewStyle().Foreground(p.Foreground)
+
+	var typedStyles, untypedStyles [8]lipgloss.Style
+	useSyntax := len(tokens) > 0
+	if useSyntax {
+		typedStyles, untypedStyles = syntaxStyles(p)
+	}
 
 	typed := len(g.Input())
 
@@ -42,14 +49,54 @@ func colorText(g *game.Game, p theme.Palette, lines []string, top, bot int, ghos
 			case pos < typed && g.Errors()[pos]:
 				out.WriteString(bad.Render(s))
 			case pos < typed:
-				out.WriteString(ok.Render(s))
+				if useSyntax && pos < len(tokens) {
+					out.WriteString(typedStyles[tokens[pos]].Render(s))
+				} else {
+					out.WriteString(ok.Render(s))
+				}
 			default:
-				out.WriteString(dim.Render(s))
+				if useSyntax && pos < len(tokens) {
+					out.WriteString(untypedStyles[tokens[pos]].Render(s))
+				} else {
+					out.WriteString(dim.Render(s))
+				}
 			}
-			pos++
+			pos += len(s)
 		}
 	}
 	return out.String()
+}
+
+func syntaxStyles(p theme.Palette) ([8]lipgloss.Style, [8]lipgloss.Style) {
+	pick := func(c, fallback lipgloss.Color) lipgloss.Color {
+		if c != "" {
+			return c
+		}
+		return fallback
+	}
+
+	colors := [8]lipgloss.Color{
+		syntax.Plain:    p.Typed,
+		syntax.Keyword:  pick(p.Keyword, p.Accent),
+		syntax.Type:     pick(p.Type, p.Accent),
+		syntax.String:   pick(p.String, p.Success),
+		syntax.Number:   pick(p.Number, p.Accent),
+		syntax.Comment:  pick(p.Comment, p.Foreground),
+		syntax.Operator: pick(p.Operator, p.Typed),
+		syntax.Function: pick(p.Function, p.Accent),
+	}
+
+	var typed, untyped [8]lipgloss.Style
+	for k, c := range colors {
+		typed[k] = lipgloss.NewStyle().Foreground(c)
+		switch syntax.Kind(k) {
+		case syntax.Plain, syntax.Comment:
+			untyped[k] = lipgloss.NewStyle().Foreground(p.Foreground)
+		default:
+			untyped[k] = lipgloss.NewStyle().Foreground(p.Dim(c))
+		}
+	}
+	return typed, untyped
 }
 
 // splitLines splits text for display.
