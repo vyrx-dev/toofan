@@ -112,6 +112,10 @@ func TestSyntaxCacheRefreshes(t *testing.T) {
 	}
 
 	g.SetText("def greet(): pass")
+	m.syncSyntax()
+	if m.syntaxTokens[0] == syntax.Keyword {
+		t.Fatal("go tokenizer unexpectedly marked def as keyword")
+	}
 	m.lang = "python"
 	m.syncSyntax()
 	if m.syntaxLang != "python" {
