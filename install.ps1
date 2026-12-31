@@ -2,7 +2,6 @@ $ErrorActionPreference = 'Stop'
 
 $Repo = "vyrx-dev/toofan"
 $InstallDir = Join-Path $env:USERPROFILE ".local\bin"
-$LegacyBin = Join-Path $env:LOCALAPPDATA "toofan\bin"
 
 function Get-Arch {
     $arch = $null
@@ -32,31 +31,15 @@ $version = Get-LatestVersion
 
 $base = "https://github.com/$Repo/releases/latest/download"
 $tarName = "toofan_${version}_windows_${arch}.tar.gz"
-$zipName = "toofan_${version}_windows_${arch}.zip"
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "toofan-install"
 if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
-$archive = $null
-foreach ($name in @($tarName, $zipName)) {
-    $url = "$base/$name"
-    $dest = Join-Path $tmp $name
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
-        $archive = $dest
-        break
-    } catch {
-        if (Test-Path $dest) { Remove-Item -Force $dest }
-    }
-}
-if (-not $archive) {
-    throw "Release asset not found for windows/$arch (tried $tarName, $zipName)."
-}
-
-if ($archive.EndsWith('.zip')) {
-    Expand-Archive -Path $archive -DestinationPath $tmp -Force
-} else {
-    tar -xzf $archive -C $tmp
+$archive = Join-Path $tmp $tarName
+Invoke-WebRequest -Uri "$base/$tarName" -OutFile $archive -UseBasicParsing
+tar -xzf $archive -C $tmp
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to extract $tarName."
 }
 
 $exe = Join-Path $tmp "toofan.exe"
@@ -68,14 +51,9 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Copy-Item -Force $exe (Join-Path $InstallDir "toofan.exe")
 Write-Host "Installed to $(Join-Path $InstallDir 'toofan.exe')"
 
-$legacyExe = Join-Path $LegacyBin "toofan.exe"
-if (Test-Path $legacyExe) {
-    Remove-Item -Force $legacyExe
-}
-
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (-not $userPath) { $userPath = '' }
-$pathParts = @($userPath -split ';' | Where-Object { $_ -ne '' -and $_ -ne $LegacyBin })
+$pathParts = @($userPath -split ';' | Where-Object { $_ -ne '' })
 if ($pathParts -notcontains $InstallDir) {
     $pathParts += $InstallDir
     [Environment]::SetEnvironmentVariable('Path', ($pathParts -join ';'), 'User')
