@@ -58,6 +58,12 @@ A personal overview of your typing speed history, personal bests across duration
 curl -fsSL https://raw.githubusercontent.com/vyrx-dev/toofan/master/install.sh | sh
 ```
 
+### PowerShell (Windows)
+
+```powershell
+irm https://raw.githubusercontent.com/vyrx-dev/toofan/master/install.ps1 | iex
+```
+
 ### AUR
 
 ```bash
@@ -140,7 +146,13 @@ accuracy = (total_chars - all_mistakes) / total_chars × 100
 <details>
 <summary>Where are my files stored?</summary>
 
-Everything lives in `~/.config/toofan/`:
+Everything lives in your OS config directory:
+
+- **Linux:** `~/.config/toofan/` (or `$XDG_CONFIG_HOME/toofan/`)
+- **macOS:** `~/Library/Application Support/toofan/`
+- **Windows:** `%AppData%\toofan\` (e.g. `C:\Users\<you>\AppData\Roaming\toofan\`)
+
+Files:
 
 - `config.json` : Your selected duration, mode, language, theme, and personal bests
 - `results.jsonl` : Every test result (one JSON object per line)
@@ -150,7 +162,7 @@ Everything lives in `~/.config/toofan/`:
 <details>
 <summary>Can I backup my data?</summary>
 
-Yes. Press `ctrl+s` to save a backup and `ctrl+r` to restore from one. Backups are saved to `~/.config/toofan/backups/` and can be moved between machines.
+Yes. Press `ctrl+s` to save a backup and `ctrl+r` to restore one. Backups are saved in the `backups/` folder inside your Toofan config directory and can be moved between machines.
 
 </details>
 
@@ -159,11 +171,17 @@ Yes. Press `ctrl+s` to save a backup and `ctrl+r` to restore from one. Backups a
 
 The update process depends on how you installed it:
 
-**curl (Quick Install):**
+**curl (macOS & Linux):**
 Just run the install command again. It will automatically download and replace the old binary.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vyrx-dev/toofan/master/install.sh | sh
+```
+
+**PowerShell (Windows):**
+
+```powershell
+irm https://raw.githubusercontent.com/vyrx-dev/toofan/master/install.ps1 | iex
 ```
 
 **Go:**
@@ -184,14 +202,21 @@ paru -Syu toofan-bin
 <details>
 <summary>How do I uninstall Toofan?</summary>
 
-If you installed via the `curl` Quick Install, simply delete the binary and the configuration folder:
+**macOS & Linux (curl install):**
 
 ```bash
 rm ~/.local/bin/toofan
-rm -rf ~/.config/toofan
 ```
 
 _(If you built it from source and moved it globally, run `sudo rm /usr/local/bin/toofan` instead)._
+
+**Windows (PowerShell install):**
+
+```powershell
+Remove-Item -LiteralPath "$env:USERPROFILE\.local\bin\toofan.exe"
+```
+
+These commands keep your settings, history, and backups. To erase them too, delete the Toofan config directory listed above for your OS.
 
 </details>
 
