@@ -148,7 +148,8 @@ accuracy = (total_chars - all_mistakes) / total_chars × 100
 
 Everything lives in your OS config directory:
 
-- **Linux/macOS:** `~/.config/toofan/` (or `$XDG_CONFIG_HOME/toofan/`)
+- **Linux:** `~/.config/toofan/` (or `$XDG_CONFIG_HOME/toofan/`)
+- **macOS:** `~/Library/Application Support/toofan/`
 - **Windows:** `%AppData%\toofan\` (e.g. `C:\Users\<you>\AppData\Roaming\toofan\`)
 
 Files:
@@ -161,7 +162,7 @@ Files:
 <details>
 <summary>Can I backup my data?</summary>
 
-Yes. Press `ctrl+s` to save a backup and `ctrl+r` to restore from one. Backups are saved to the `backups/` folder inside your toofan config directory (e.g. `~/.config/toofan/backups/` on Linux/macOS, `%AppData%\toofan\backups\` on Windows) and can be moved between machines.
+Yes. Press `ctrl+s` to save a backup and `ctrl+r` to restore one. Backups are saved in the `backups/` folder inside your Toofan config directory and can be moved between machines.
 
 </details>
 
@@ -205,7 +206,6 @@ paru -Syu toofan-bin
 
 ```bash
 rm ~/.local/bin/toofan
-rm -rf ~/.config/toofan
 ```
 
 _(If you built it from source and moved it globally, run `sudo rm /usr/local/bin/toofan` instead)._
@@ -213,11 +213,10 @@ _(If you built it from source and moved it globally, run `sudo rm /usr/local/bin
 **Windows (PowerShell install):**
 
 ```powershell
-Remove-Item "$env:USERPROFILE\.local\bin\toofan.exe" -Force
-Remove-Item "$env:APPDATA\toofan" -Recurse -Force
+Remove-Item -LiteralPath "$env:USERPROFILE\.local\bin\toofan.exe"
 ```
 
-You can also remove `%USERPROFILE%\.local\bin` from your user PATH.
+These commands keep your settings, history, and backups. To erase them too, delete the Toofan config directory listed above for your OS.
 
 </details>
 
